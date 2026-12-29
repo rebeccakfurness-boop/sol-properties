@@ -138,6 +138,7 @@ const FAMILY_ACCOUNTS = [
   A(720, 'Vehicles', 'fixed_asset'),
   A(730, 'KiwiSaver / Superannuation', 'fixed_asset'),
   A(810, 'Beneficiary Current Accounts', 'current_liability'),
+  A(815, 'Current Accounts — between family & trust', 'current_liability', { description: 'Money one person or the trust received or paid on behalf of another. Created automatically when a bank line is coded to someone other than the bank account owner.' }),
   A(825, 'Income Tax Payable (IRD)', 'current_liability'),
   A(850, 'Credit Cards', 'current_liability'),
   A(900, 'Mortgage', 'liability'),
@@ -276,6 +277,8 @@ export function presetFor(dash) {
     jointSplit: { mark: 50, liz: 50 },
     yearEnd: {},
     files: [],
+    tracker: null,
+    statementLog: {},
     budgets: [
       { accountId: 'a400', monthly: 0 }, { accountId: 'a404', monthly: 0 }, { accountId: 'a408', monthly: 0 },
       { accountId: 'a412', monthly: 0 }, { accountId: 'a428', monthly: 0 }, { accountId: 'a436', monthly: 0 },
@@ -306,6 +309,10 @@ export function migrate(data, dash) {
       const ex = data.taxObligations.find(x => x.id === o.id);
       if (!ex) data.taxObligations.push(o); else if (o.id === 'ir3') Object.assign(ex, { name: o.name, notes: o.notes });
     }
+  }
+  if (dash === 'family' && !data.accounts.some(a => a.id === 'a815')) {
+    const a = fresh.accounts.find(x => x.id === 'a815');
+    if (a && !data.accounts.some(x => x.code === a.code)) { data.accounts.push(a); data.accounts.sort((x, y) => x.code.localeCompare(y.code)); }
   }
   return data;
 }

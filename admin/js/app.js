@@ -14,6 +14,7 @@ import bookings from './views/bookings.js';
 import * as family from './views/family.js';
 import yearend from './views/yearend.js';
 import cashflow from './views/cashflow.js';
+import tracker from './views/tracker.js';
 import settings from './views/settings.js';
 
 const VIEWS = {
@@ -24,7 +25,7 @@ const VIEWS = {
   accounts: accounting.chart, journals: accounting.journals, rules: accounting.rules,
   projects: projects.list, project: projects.detail,
   bookings,
-  budgets: family.budgets, goals: family.goals, networth: family.networth, yearend, cashflow,
+  budgets: family.budgets, goals: family.goals, networth: family.networth, yearend, cashflow, tracker,
   settings,
 };
 
@@ -41,7 +42,7 @@ function nav() {
   };
   const moduleLinks = mod === 'projects' ? link('projects', 'Construction projects')
     : mod === 'bookings' ? link('bookings', 'Bookings & occupancy')
-    : link('cashflow', 'Cashflow plan 2027–29') + link('yearend', 'End of year & IRD') + link('budgets', 'Budgets') + link('goals', 'Savings goals') + link('networth', 'Net worth');
+    : link('tracker', 'Budget tracker') + link('cashflow', 'Cashflow plan 2027–29') + link('yearend', 'End of year & IRD') + link('budgets', 'Budgets') + link('goals', 'Savings goals') + link('networth', 'Net worth');
   return `
     <nav class="side" id="side">
       ${link('dashboard', 'Dashboard')}

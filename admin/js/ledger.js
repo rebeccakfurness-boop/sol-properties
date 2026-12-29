@@ -121,15 +121,29 @@ export function buildPostings(data) {
     if (t.recon.kind !== 'categorise' && t.recon.kind !== 'transfer') continue; // payments post via the document
     const amt = (Number(t.amount) || 0) * fx(data, b.currency, t.fxRate);
     const ref = { src: 'bank', srcId: t.id, date: t.date, desc: t.description, contactId: t.recon.contactId, projectId: t.recon.projectId, bookingId: t.recon.bookingId, entityId: t.recon.entityId || b.entityId || undefined };
-    push({ ...ref, accountId: b.ledgerAccountId, amount: amt });
     if (t.recon.kind === 'transfer') {
+      push({ ...ref, accountId: b.ledgerAccountId, amount: amt });
       push({ ...ref, accountId: sysAccount(data, 'transfer')?.id, amount: -amt });
       continue;
     }
+    // Who the income / expense belongs to: the line's own choice, else the account's owner
+    // (e.g. rent and mortgage interest → the trust), else the bank account's owner.
+    // If that differs from the bank account's owner, the money moved between them is
+    // recorded on the family / trust current account so each set of books balances.
+    const cat = byId(data.accounts, t.recon.accountId);
+    const bankEnt = b.entityId || undefined;
+    const catEnt = t.recon.entityId || cat?.entityId || bankEnt;
+    const cur = catEnt !== bankEnt && byId(data.accounts, 'a815');
+    push({ ...ref, accountId: b.ledgerAccountId, amount: amt, entityId: cur ? bankEnt : catEnt });
+    if (cur) {
+      push({ ...ref, accountId: cur.id, amount: -amt, entityId: bankEnt, interEntity: true });
+      push({ ...ref, accountId: cur.id, amount: amt, entityId: catEnt, interEntity: true });
+    }
+    const cref = { ...ref, entityId: catEnt };
     const rate = taxRate(data, t.recon.taxRateId);
     const { net, tax: tx } = splitInclusive(amt, rate);
-    push({ ...ref, accountId: t.recon.accountId, amount: -net });
-    if (tx) push({ ...ref, accountId: tax?.id, amount: -tx, taxRateId: t.recon.taxRateId, taxNet: -net, taxSide: amt > 0 ? 'sales' : 'purchases' });
+    push({ ...cref, accountId: t.recon.accountId, amount: -net });
+    if (tx) push({ ...cref, accountId: tax?.id, amount: -tx, taxRateId: t.recon.taxRateId, taxNet: -net, taxSide: amt > 0 ? 'sales' : 'purchases' });
   }
 
   // Invoices (sales) and bills (purchases)
@@ -300,11 +314,15 @@ export function reconcileSuggestions(data, t) {
 export function matchRule(data, t) {
   const text = `${t.description} ${t.reference || ''} ${t.payee || ''}`.toLowerCase();
   const amt = Number(t.amount) || 0;
-  return (data.rules || []).find(r => {
-    if (!r.match) return false;
+  const hasAmt = r => r.amount !== undefined && r.amount !== null && r.amount !== '';
+  // Rules that also name an amount are more specific, so they are tried first
+  const rules = [...(data.rules || [])].sort((a, b) => hasAmt(b) - hasAmt(a));
+  return rules.find(r => {
+    if (!r.match && !hasAmt(r)) return false;
     if (r.direction === 'in' && amt <= 0) return false;
     if (r.direction === 'out' && amt >= 0) return false;
-    return r.match.toLowerCase().split('|').some(m => m.trim() && text.includes(m.trim()));
+    if (hasAmt(r) && Math.abs(Math.abs(amt) - Math.abs(Number(r.amount))) > 0.005) return false;
+    return !r.match || r.match.toLowerCase().split('|').some(m => m.trim() && text.includes(m.trim()));
   });
 }
 

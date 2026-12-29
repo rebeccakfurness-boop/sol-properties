@@ -340,3 +340,34 @@ table.summary td:first-child { min-width: 170px; }
 table.summary td, table.summary th { white-space: nowrap; }
 .scroll { max-width: 100%; }
 main .card { overflow-wrap: anywhere; }
+
+/* ---------- Budget tracker (family) ---------- */
+.tag.trust { background: #e6e9da; color: #4e5236; }
+.tag.mark { background: #e4ecf2; color: #2f5670; }
+.tag.liz { background: #f3e5ea; color: #7a3a52; }
+.tag.tax { background: #f6ecd2; color: #7a5a14; }
+table.tracker td.ln { min-width: 230px; }
+table.tracker th.src { cursor: pointer; user-select: none; }
+table.tracker th.src small { font-weight: 400; letter-spacing: .04em; text-transform: none; }
+table.tracker th.src.books small, .srcdot.books { color: #4e5236; }
+table.tracker th.src.manual small { color: #b0894f; }
+table.tracker th.src:hover { background: var(--linen); }
+table.tracker td.cell { cursor: pointer; }
+table.tracker td.cell:hover { background: var(--linen); }
+table.tracker td.cell.manual { color: #7d6334; background: rgba(176, 137, 79, .06); }
+table.tracker td.cell.future { color: var(--muted); }
+.srcdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #4e5236; vertical-align: middle; }
+.srcdot.manual { background: #b0894f; }
+ol.routine { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 12px; }
+ol.routine li { display: flex; gap: 12px; align-items: flex-start; }
+ol.routine li.done b { color: var(--muted); }
+table.statements td.stm { text-align: center; white-space: nowrap; }
+table.statements td.stm span { font-size: 15px; margin-right: 4px; }
+table.statements td.stm.ok span { color: #4e5236; }
+table.statements td.stm.part span { color: #b0894f; }
+table.statements td.stm.none span { color: #c8bfae; }
+table.statements button.sent { border: 1px solid var(--stone, #ddd3c2); background: transparent; border-radius: 999px; font: inherit; font-size: 11px; padding: 1px 7px; cursor: pointer; color: var(--muted); }
+table.statements button.sent.on { background: #e6e9da; border-color: #c7cdb1; color: #4e5236; }
+label.chk-inline { display: inline-flex; gap: 8px; align-items: center; font-weight: 400; }
+label.chk-inline input { width: auto; margin: 0; }
+.modal label.chk-inline, label.chk-inline { display: inline-flex; flex-direction: row; gap: 8px; align-items: center; margin: 0; }

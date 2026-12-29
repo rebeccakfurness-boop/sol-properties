@@ -1,5 +1,6 @@
 import { app, P, cur } from '../state.js';
 import { dashboardCard as cashflowCard } from './cashflow.js';
+import { dashboardCard as trackerCard } from './tracker.js';
 import * as L from '../ledger.js';
 import { esc, money, fdate, fmonth, barChart, lineChart, progress, pct, statusPill } from '../ui.js';
 import { DASHBOARDS } from '../presets.js';
@@ -134,7 +135,7 @@ function moduleCard(d, postings, c, today) {
       ${arrivals.length ? `<ul class="list">${arrivals.map(b => `<li><span>${esc(b.guest || 'Guest')} <small class="muted">· ${esc(b.channel || 'Direct')} · ${L.bookingNights(b)} nights</small></span><span>${fdate(b.checkIn)}</span></li>`).join('')}</ul>` : '<p class="muted small">No upcoming bookings.</p>'}
     </section>`;
   }
-  if (d.cashPlan) return cashflowCard();
+  if (d.tracker?.periods?.length || d.cashPlan) return trackerCard() + cashflowCard();
   const bva = L.budgetVsActual(d, postings, L.monthStart(today), L.monthEnd(today)).filter(b => b.budget || b.actual);
   const nw = L.netWorth(d, postings);
   return `<section class="card">

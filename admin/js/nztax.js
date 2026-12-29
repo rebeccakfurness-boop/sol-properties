@@ -9,7 +9,7 @@
 // These are working papers for the family's NZ accountant, not a filed
 // return: the figures are estimates the accountant checks and files.
 
-import { r2, byId, addDays, profitAndLoss, balanceSheet, balances, ACCOUNT_TYPES } from './ledger.js';
+import { r2, byId, addDays, todayISO, profitAndLoss, balanceSheet, balances, ACCOUNT_TYPES } from './ledger.js';
 
 export const IRD_INCOME = [
   { id: 'salary', name: 'Salary, wages & pensions (PAYE)', cert: true },
@@ -311,6 +311,10 @@ export function checklist(data, postings, entityId, y) {
   items.push({ id: 'banks', label: 'Bank accounts added and assigned to this person / the trust', done: banks.length > 0 });
   const unrec = (data.bankTx || []).filter(t => banks.some(b => b.id === t.bankAccountId) && t.date >= from && t.date <= to && t.status !== 'reconciled').length;
   const imported = (data.bankTx || []).some(t => banks.some(b => b.id === t.bankAccountId) && t.date >= from && t.date <= to);
+  const end = [to, todayISO()].sort()[0].slice(0, 7);
+  const ms = []; for (let m = from.slice(0, 7); m <= end; m = addDays(m + '-28', 5).slice(0, 7)) ms.push(m);
+  const gaps = banks.map(b => ({ b, miss: ms.filter(m => !(data.bankTx || []).some(t => t.bankAccountId === b.id && t.date.startsWith(m))) })).filter(x => x.miss.length);
+  if (banks.length) items.push({ id: 'months', label: gaps.length ? `Statements imported for every month (missing: ${gaps.slice(0, 4).map(x => `${x.b.name} ${x.miss.length === ms.length ? 'all months' : x.miss.length + ' month' + (x.miss.length === 1 ? '' : 's')}`).join(', ')}${gaps.length > 4 ? '…' : ''})` : 'Statements imported for every month so far', done: !gaps.length });
   items.push({ id: 'reconciled', label: unrec ? `All statement lines for the year reconciled (${unrec} still to do)` : 'Bank statements for the full year imported and reconciled', done: imported && !unrec });
 
   const closing = banks.length > 0 && banks.every(b => st.closingBank?.[b.id] !== undefined && st.closingBank[b.id] !== '');

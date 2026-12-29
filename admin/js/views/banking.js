@@ -102,7 +102,7 @@ export function moneyModal(kind, bankAccountId) {
 }
 
 function extraTagFields(d, recon = {}) {
-  if (hasEntities(d)) return `<label>For<select name="entityId">${entityOptions(d, recon.entityId, { blank: 'Account owner' })}</select></label>`;
+  if (hasEntities(d)) return `<label>For<select name="entityId">${entityOptions(d, recon.entityId, { blank: 'Usual owner of this category' })}</select></label>`;
   if (app.dash === 'dsl' && d.projects.length) return `<label>Project<select name="projectId">${options(d.projects.filter(p => p.status !== 'cancelled'), recon.projectId, { blank: '— no project —' })}</select></label>`;
   if (app.dash === 'villa' && d.bookings.length) return `<label>Booking<select name="bookingId">${options([...d.bookings].sort((a, b) => b.checkIn.localeCompare(a.checkIn)).slice(0, 80), recon.bookingId, { blank: '— no booking —', label: b => `${fdate(b.checkIn)} · ${b.guest || 'Guest'}` })}</select></label>`;
   return '';
@@ -299,7 +299,7 @@ export const reconcile = {
       for (const t of d.bankTx) {
         if (t.bankAccountId !== el.dataset.id || t.status === 'reconciled') continue;
         const r = L.matchRule(d, t); if (!r) continue;
-        t.status = 'reconciled'; t.recon = { kind: 'categorise', accountId: r.accountId, taxRateId: r.taxRateId, contactId: r.contactId || null, rule: r.id }; n++;
+        t.status = 'reconciled'; t.recon = { kind: 'categorise', accountId: r.accountId, taxRateId: r.taxRateId, contactId: r.contactId || null, entityId: r.entityId || null, rule: r.id }; n++;
       }
       toast(`${n} line${n === 1 ? '' : 's'} reconciled by rules`);
     }),

@@ -48,7 +48,8 @@ function accountModal(a) {
       <label class="span2">Name<input name="name" required value="${esc(a?.name || '')}"></label>
       <label>Default tax<select name="taxRateId">${taxOptions(d, a?.taxRateId)}</select></label>
       <label>Description<input name="description" value="${esc(a?.description || '')}"></label>
-      ${hasEntities(d) ? `<label class="span2">NZ tax return (IR3 / IR6) category<select name="ird">${options(IRD_CATEGORIES, a?.ird, { blank: '— not on the tax return / balance sheet —' })}</select></label>` : ''}
+      ${hasEntities(d) ? `<label class="span2">NZ tax return (IR3 / IR6) category<select name="ird">${options(IRD_CATEGORIES, a?.ird, { blank: '— not on the tax return / balance sheet —' })}</select></label>
+        <label class="span2">Usually belongs to<select name="entityId">${entityOptions(d, a?.entityId, { blank: 'Whoever owns the bank account' })}</select><small class="muted">Bank lines coded here go to this person or the trust for tax, e.g. rent and mortgage interest → the trust.</small></label>` : ''}
     </div>${used ? '<p class="muted small">This account has transactions, so its type can\'t change. You can archive it to hide it from lists.</p>' : ''}`,
     danger: a && !a.system ? (used ? (a.archived ? 'Restore' : 'Archive') : 'Delete') : null,
     onDanger: async () => {
@@ -59,8 +60,8 @@ function accountModal(a) {
     onSubmit: v => {
       if (d.accounts.some(x => x.code === v.code && x.id !== a?.id)) { toast('That code is already used', 'warn'); return false; }
       commit(dd => {
-        if (a) Object.assign(L.byId(dd.accounts, a.id), { code: v.code, name: v.name, taxRateId: v.taxRateId, description: v.description, ...(hasEntities(d) ? { ird: v.ird || undefined } : {}), ...(v.type && !used ? { type: v.type } : {}) });
-        else dd.accounts.push({ id: 'a' + L.uid(), code: v.code, name: v.name, type: v.type, taxRateId: v.taxRateId, description: v.description, ...(v.ird ? { ird: v.ird } : {}) });
+        if (a) Object.assign(L.byId(dd.accounts, a.id), { code: v.code, name: v.name, taxRateId: v.taxRateId, description: v.description, ...(hasEntities(d) ? { ird: v.ird || undefined, entityId: v.entityId || undefined } : {}), ...(v.type && !used ? { type: v.type } : {}) });
+        else dd.accounts.push({ id: 'a' + L.uid(), code: v.code, name: v.name, type: v.type, taxRateId: v.taxRateId, description: v.description, ...(v.ird ? { ird: v.ird } : {}), ...(v.entityId ? { entityId: v.entityId } : {}) });
         dd.accounts.sort((x, y) => x.code.localeCompare(y.code));
       }, 'Saved');
     },
@@ -126,7 +127,7 @@ export const rules = {
       <div class="page-head"><div><h1>Bank rules</h1><p class="muted">Automatically suggest the account for statement lines containing certain words (e.g. "PLN" → Electricity). Separate alternatives with |.</p></div>
         <div class="actions"><button class="btn primary" data-act="add">New rule</button></div></div>
       ${d.rules.length ? `<div class="card flush"><table class="t"><thead><tr><th>When the line contains</th><th>Direction</th><th>Code to</th><th>Tax</th><th>Contact</th></tr></thead><tbody>
-        ${d.rules.map(r => `<tr class="click" data-act="edit" data-id="${r.id}"><td><b>${esc(r.match)}</b></td><td>${r.direction === 'in' ? 'Money in' : r.direction === 'out' ? 'Money out' : 'Either'}</td><td>${esc(L.byId(d.accounts, r.accountId)?.name || '')}</td><td class="muted">${esc(L.byId(d.taxRates, r.taxRateId)?.name || '')}</td><td class="muted">${esc(L.byId(d.contacts, r.contactId)?.name || '')}</td></tr>`).join('')}</tbody></table></div>`
+        ${d.rules.map(r => `<tr class="click" data-act="edit" data-id="${r.id}"><td><b>${esc(r.match || '(any text)')}</b>${r.amount != null && r.amount !== '' ? ` <small class="muted">· amount ${esc(r.amount)}</small>` : ''}</td><td>${r.direction === 'in' ? 'Money in' : r.direction === 'out' ? 'Money out' : 'Either'}</td><td>${esc(L.byId(d.accounts, r.accountId)?.name || '')}</td><td class="muted">${esc(L.byId(d.taxRates, r.taxRateId)?.name || '')}</td><td class="muted">${esc(L.byId(d.contacts, r.contactId)?.name || '')}</td></tr>`).join('')}</tbody></table></div>`
         : empty('No rules yet', 'Tick "Remember" while reconciling to create rules as you go, or add one here.', '<button class="btn primary" data-act="add">New rule</button>')}`;
   },
   actions: { add: () => ruleModal(), edit: el => ruleModal(L.byId(D().rules, el.dataset.id)) },
@@ -137,13 +138,16 @@ function ruleModal(r) {
   modal({
     title: r ? 'Edit rule' : 'New bank rule',
     body: `<div class="form-grid">
-      <label class="span2">When the description contains<input name="match" required value="${esc(r?.match || '')}" placeholder="e.g. PLN|TOKEN LISTRIK"></label>
+      <label class="span2">When the description contains<input name="match" value="${esc(r?.match || '')}" placeholder="e.g. PLN|TOKEN LISTRIK"></label>
       <label>For<select name="direction">${options([{ id: 'any', name: 'Money in or out' }, { id: 'out', name: 'Money out' }, { id: 'in', name: 'Money in' }], r?.direction || 'any')}</select></label>
       <label>Code to<select name="accountId" required>${accountOptions(d, r?.accountId)}</select></label>
       <label>Tax<select name="taxRateId">${taxOptions(d, r?.taxRateId)}</select></label>
-      <label>Contact<select name="contactId">${contactOptions(d, r?.contactId)}</select></label></div>`,
+      <label>Contact<select name="contactId">${contactOptions(d, r?.contactId)}</select></label>
+      <label>Only when the amount is (optional)<input type="number" step="0.01" name="amount" value="${esc(r?.amount ?? '')}" placeholder="e.g. 405"></label>
+      ${hasEntities(d) ? `<label>For<select name="entityId">${entityOptions(d, r?.entityId, { blank: 'Usual owner of this category' })}</select></label>` : ''}</div>
+      <p class="muted small">Separate alternatives with | (e.g. COUNTDOWN|NEW WORLD|PAK N SAVE). With an amount, the rule can match on amount alone — handy for rent paid at a fixed weekly amount.</p>`,
     danger: r ? 'Delete' : null,
     onDanger: () => commit(dd => { dd.rules = dd.rules.filter(x => x.id !== r.id); }, 'Rule deleted'),
-    onSubmit: v => commit(dd => { const o = { match: v.match, direction: v.direction, accountId: v.accountId, taxRateId: v.taxRateId, contactId: v.contactId || null }; if (r) Object.assign(L.byId(dd.rules, r.id), o); else dd.rules.push({ id: L.uid(), ...o }); }, 'Rule saved'),
+    onSubmit: v => (!v.match?.trim() && (v.amount === '' || v.amount == null)) ? (toast('Enter some text to match, an amount, or both', 'warn'), false) : commit(dd => { const o = { match: v.match, direction: v.direction, accountId: v.accountId, taxRateId: v.taxRateId, contactId: v.contactId || null, amount: v.amount === '' || v.amount == null ? undefined : Number(v.amount), entityId: v.entityId || undefined }; if (r) Object.assign(L.byId(dd.rules, r.id), o); else dd.rules.push({ id: L.uid(), ...o }); }, 'Rule saved'),
   });
 }

@@ -92,6 +92,14 @@ Redeploy after changing any of these. Changing a password signs everyone out of 
 
 **Berryman Family — End of year & IRD:** year-end accounts and IR3 / IR6 working papers for Mark, Elizabeth and the Berryman Family Trust (NZ tax year to 31 March). Bank accounts, statement lines, bills and journals are tagged to a person, Joint (split by percentage) or the Trust; accounts carry an IRD category. It covers opening balances from the accountant's prior-year accounts, tax certificates (RWT, PAYE, imputation, foreign tax), beneficiary income allocations, an accountant's questionnaire, private document uploads (`api/admin/files.js`, max 3 MB each) and a printable accountant pack plus ledger CSV. The tax engine is `admin/js/nztax.js`, tested in `tests/nztax.test.js`.
 
+**Berryman Family — Budget tracker and cashflow plan:** import the family's budget workbook (.xlsx) in the browser. It is read by `admin/js/xlsx.js` and saved only to private Blob storage; no figures are in the code. The import covers:
+- "Personal Budget" sheets: an annual budget per line plus monthly actuals. The import checks these against the sheet's own totals.
+- The "To accountant" statement checklist.
+- The statement of position, which feeds net worth.
+- The multi-year cashflow forecast (Budget 1 / Budget 2).
+
+Each budget line is coded to an account. An account can carry an owner (Mark, Elizabeth, Joint or Trust) and an IRD category, so coded bank lines fill the budget and the IR3 / IR6 together. When a line's owner differs from the bank account's owner, the money is recorded on account 815 (Current Accounts — between family & trust). Bank rules can match on text, amount, or both. The logic lives in `admin/js/tracker.js` and `admin/js/plan.js`. Tests are `tests/tracker.test.js` and `tests/plan.test.js`, which use made-up fixtures.
+
 Data is saved as one JSON file per dashboard (`accounts/<dashboard>/current.json`) with a restore point every 6 hours (60 kept), restorable from Settings & backups. Code: `admin/` (browser app, no build step), `api/admin/` (login + storage), `api/_lib/admin.js`. Accounting logic lives in `admin/js/ledger.js` and is covered by `tests/ledger.test.js`.
 
 ## Brochure
