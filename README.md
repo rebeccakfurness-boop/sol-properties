@@ -90,6 +90,8 @@ Shared across all three: cash on hand, bank accounts, statement upload (CSV / OF
 
 Redeploy after changing any of these. Changing a password signs everyone out of that dashboard.
 
+**Berryman Family — End of year & IRD:** year-end accounts and IR3 / IR6 working papers for Mark, Elizabeth and the Berryman Family Trust (NZ tax year to 31 March). Bank accounts, statement lines, bills and journals are tagged to a person, Joint (split by percentage) or the Trust; accounts carry an IRD category. It covers opening balances from the accountant's prior-year accounts, tax certificates (RWT, PAYE, imputation, foreign tax), beneficiary income allocations, an accountant's questionnaire, private document uploads (`api/admin/files.js`, max 3 MB each) and a printable accountant pack plus ledger CSV. The tax engine is `admin/js/nztax.js`, tested in `tests/nztax.test.js`.
+
 Data is saved as one JSON file per dashboard (`accounts/<dashboard>/current.json`) with a restore point every 6 hours (60 kept), restorable from Settings & backups. Code: `admin/` (browser app, no build step), `api/admin/` (login + storage), `api/_lib/admin.js`. Accounting logic lives in `admin/js/ledger.js` and is covered by `tests/ledger.test.js`.
 
 ## Brochure

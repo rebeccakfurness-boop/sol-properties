@@ -12,6 +12,7 @@ import * as accounting from './views/accounting.js';
 import * as projects from './views/projects.js';
 import bookings from './views/bookings.js';
 import * as family from './views/family.js';
+import yearend from './views/yearend.js';
 import settings from './views/settings.js';
 
 const VIEWS = {
@@ -22,7 +23,7 @@ const VIEWS = {
   accounts: accounting.chart, journals: accounting.journals, rules: accounting.rules,
   projects: projects.list, project: projects.detail,
   bookings,
-  budgets: family.budgets, goals: family.goals, networth: family.networth,
+  budgets: family.budgets, goals: family.goals, networth: family.networth, yearend,
   settings,
 };
 
@@ -39,7 +40,7 @@ function nav() {
   };
   const moduleLinks = mod === 'projects' ? link('projects', 'Construction projects')
     : mod === 'bookings' ? link('bookings', 'Bookings & occupancy')
-    : link('budgets', 'Budgets') + link('goals', 'Savings goals') + link('networth', 'Net worth');
+    : link('yearend', 'End of year & IRD') + link('budgets', 'Budgets') + link('goals', 'Savings goals') + link('networth', 'Net worth');
   return `
     <nav class="side" id="side">
       ${link('dashboard', 'Dashboard')}

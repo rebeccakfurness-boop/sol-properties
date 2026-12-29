@@ -38,6 +38,18 @@ async function api(url, { method = 'GET', body } = {}) {
   return { status: r.status, ok: r.ok, json };
 }
 
+// Documents (sent as base64 JSON to the private Blob store)
+export async function uploadFile(file) {
+  const data = await new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1] || '');
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(file);
+  });
+  return api(`/api/admin/files?d=${app.dash}`, { method: 'POST', body: { name: file.name, data } });
+}
+export const deleteFile = path => api(`/api/admin/files?d=${app.dash}`, { method: 'DELETE', body: { path } });
+
 export async function fetchStatus() {
   const r = await api('/api/admin/auth');
   if (r.ok) { app.unlocked = r.json.unlocked || []; app.configured = r.json.configured || {}; }

@@ -109,7 +109,7 @@ export function buildPostings(data) {
   for (const b of data.bankAccounts || []) {
     const amt = (Number(b.openingBalance) || 0) * fx(data, b.currency, b.openingFx);
     if (!amt) continue;
-    const ref = { src: 'opening', srcId: b.id, date: b.openingDate || '1900-01-01', desc: `Opening balance — ${b.name}` };
+    const ref = { src: 'opening', srcId: b.id, date: b.openingDate || '1900-01-01', desc: `Opening balance — ${b.name}`, entityId: b.entityId || undefined };
     push({ ...ref, accountId: b.ledgerAccountId, amount: amt });
     push({ ...ref, accountId: opening?.id, amount: -amt });
   }
@@ -120,7 +120,7 @@ export function buildPostings(data) {
     const b = banks[t.bankAccountId]; if (!b) continue;
     if (t.recon.kind !== 'categorise' && t.recon.kind !== 'transfer') continue; // payments post via the document
     const amt = (Number(t.amount) || 0) * fx(data, b.currency, t.fxRate);
-    const ref = { src: 'bank', srcId: t.id, date: t.date, desc: t.description, contactId: t.recon.contactId, projectId: t.recon.projectId, bookingId: t.recon.bookingId };
+    const ref = { src: 'bank', srcId: t.id, date: t.date, desc: t.description, contactId: t.recon.contactId, projectId: t.recon.projectId, bookingId: t.recon.bookingId, entityId: t.recon.entityId || b.entityId || undefined };
     push({ ...ref, accountId: b.ledgerAccountId, amount: amt });
     if (t.recon.kind === 'transfer') {
       push({ ...ref, accountId: sysAccount(data, 'transfer')?.id, amount: -amt });
@@ -139,7 +139,7 @@ export function buildPostings(data) {
     const sign = sale ? 1 : -1;           // sale: Dr AR, Cr revenue
     const rate = fx(data, d.currency, d.fxRate);
     const ctrl = sale ? ar : ap;
-    const ref = { src: d.type, srcId: d.id, date: d.date, desc: `${sale ? 'Invoice' : 'Bill'} ${d.number || ''} ${d.reference || ''}`.trim(), contactId: d.contactId };
+    const ref = { src: d.type, srcId: d.id, date: d.date, desc: `${sale ? 'Invoice' : 'Bill'} ${d.number || ''} ${d.reference || ''}`.trim(), contactId: d.contactId, entityId: d.entityId || undefined };
     let total = 0;
     for (const l of d.lines || []) {
       const lr = d.taxMode === 'none' ? 0 : taxRate(data, l.taxRateId);
@@ -154,7 +154,7 @@ export function buildPostings(data) {
     for (const p of d.payments || []) {
       const b = banks[p.bankAccountId]; if (!b) continue;
       const amt = (Number(p.amount) || 0) * rate;
-      const pref = { src: 'payment', srcId: d.id, payId: p.id, date: p.date, desc: `Payment — ${sale ? 'Invoice' : 'Bill'} ${d.number || ''}`, contactId: d.contactId };
+      const pref = { src: 'payment', srcId: d.id, payId: p.id, date: p.date, desc: `Payment — ${sale ? 'Invoice' : 'Bill'} ${d.number || ''}`, contactId: d.contactId, entityId: d.entityId || undefined };
       push({ ...pref, accountId: b.ledgerAccountId, amount: sign * amt });
       push({ ...pref, accountId: ctrl?.id, amount: -sign * amt });
     }
@@ -165,7 +165,7 @@ export function buildPostings(data) {
     if (j.status === 'void') continue;
     for (const l of j.lines || []) {
       const amt = (Number(l.debit) || 0) - (Number(l.credit) || 0);
-      push({ src: 'journal', srcId: j.id, date: j.date, desc: l.description || j.narration, accountId: l.accountId, amount: amt, projectId: l.projectId });
+      push({ src: 'journal', srcId: j.id, date: j.date, desc: l.description || j.narration, accountId: l.accountId, amount: amt, projectId: l.projectId, entityId: l.entityId || j.entityId || undefined });
     }
   }
   return P;

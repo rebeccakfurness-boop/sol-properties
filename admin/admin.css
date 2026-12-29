@@ -300,3 +300,28 @@ body.modal-open { overflow: hidden; }
   .layout { display: block; } main { padding: 0; }
   body { background: #fff; } .card { box-shadow: none; border: 0; }
 }
+
+/* ---------- End of year & IRD (family) ---------- */
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-bottom: 18px; }
+.grid3 > .card { margin-bottom: 0; }
+.row-between { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.row-between h2 { margin-bottom: 2px; }
+.ye-entity .bar-row { margin: 14px 0 6px; }
+.checklist { display: grid; gap: 2px; }
+.check-row { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--linen); }
+.check-row > span:nth-child(2) { flex: 1; }
+.check-row.done > span:nth-child(2) { color: var(--muted, #7a7563); }
+.chk { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--stone); color: var(--stone); font-size: 12px; flex: none; }
+.chk.done { background: var(--olive); border-color: var(--olive); color: var(--sand); }
+ol.steps { padding-left: 20px; margin: 0; }
+ol.steps li { margin-bottom: 8px; }
+.inline-num { width: 130px; margin-left: 8px; padding: 4px 8px !important; font-size: 13px; }
+.warn-text { color: #8a5a12; margin: 6px 0; font-size: 13.5px; }
+.notes { margin-top: 12px; padding: 12px 14px; background: #fbf6ec; border-radius: 10px; }
+form.qa { display: grid; gap: 16px; }
+form.qa .q { display: grid; gap: 6px; }
+form.qa .q b { font-weight: 500; }
+.kpi.accent { background: var(--olive); color: var(--sand); }
+.kpi.accent small, .kpi.accent span { color: rgba(244,239,231,.75); }
+@media (max-width: 1100px) { .grid3 { grid-template-columns: minmax(0, 1fr); } }
+.kpi.accent b { color: var(--sand); }

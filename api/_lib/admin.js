@@ -118,6 +118,14 @@ async function blobStore() {
       return out;
     },
     async del(paths) { if (paths.length) await sdk.del(paths); },
+    async putFile(path, buffer, contentType) {
+      await sdk.put(path, buffer, { access: 'private', addRandomSuffix: false, allowOverwrite: false, contentType });
+    },
+    async getFile(path) {
+      const r = await sdk.get(path, { access: 'private', useCache: false });
+      if (!r || r.statusCode !== 200 || !r.stream) return null;
+      return { buffer: Buffer.from(await new Response(r.stream).arrayBuffer()), contentType: r.blob.contentType };
+    },
   };
 }
 
@@ -128,5 +136,6 @@ export async function getStore() {
 
 export const currentPath = dash => `accounts/${dash}/current.json`;
 export const backupPrefix = dash => `accounts/${dash}/backups/`;
+export const filesPrefix = dash => `accounts/${dash}/files/`;
 export const BACKUP_EVERY_HOURS = 6;
 export const BACKUPS_KEPT = 60;

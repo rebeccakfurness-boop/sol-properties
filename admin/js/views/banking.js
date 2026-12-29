@@ -3,6 +3,7 @@ import * as L from '../ledger.js';
 import { parseCSV, suggestMapping, rowsFromCSV, parseOFX, parseQIF, detectFormat } from '../importers.js';
 import { CURRENCIES } from '../presets.js';
 import { esc, money, fdate, modal, closeModal, confirmBox, toast, options, accountOptions, taxOptions, contactOptions, statusPill, empty, download, csv } from '../ui.js';
+import { entityOptions, hasEntities } from './yearend.js';
 
 const D = () => app.data;
 
@@ -24,6 +25,7 @@ function bankForm(b = {}) {
       <label>Type<select name="kind">${options([{ id: 'bank', name: 'Bank account' }, { id: 'card', name: 'Credit card' }, { id: 'cash', name: 'Cash / petty cash' }, { id: 'wallet', name: 'E-wallet / PayPal / Wise' }], b.kind || 'bank')}</select></label>
       <label>Opening balance<input name="openingBalance" type="number" step="0.01" value="${esc(b.openingBalance ?? 0)}"></label>
       <label>Opening balance date<input name="openingDate" type="date" value="${esc(b.openingDate || L.todayISO())}"></label>
+      ${hasEntities(d) ? `<label class="span2">Owned by<select name="entityId">${entityOptions(d, b.entityId, { blank: '— choose —' })}</select></label>` : ''}
     </div>
     <p class="muted small">Use the balance on your statement on the day before the first transaction you will import. Credit cards: enter what you owe as a negative number.</p>`;
 }
@@ -34,7 +36,7 @@ export function addBankModal(after) {
     onSubmit: v => commit(d => {
       const id = L.uid(), ledgerId = 'bk' + id;
       d.accounts.push({ id: ledgerId, code: nextBankCode(d), name: v.name, type: 'bank' });
-      d.bankAccounts.push({ id, ledgerAccountId: ledgerId, name: v.name, institution: v.institution, number: v.number, currency: v.currency, kind: v.kind, openingBalance: Number(v.openingBalance) || 0, openingDate: v.openingDate });
+      d.bankAccounts.push({ id, ledgerAccountId: ledgerId, name: v.name, institution: v.institution, number: v.number, currency: v.currency, kind: v.kind, openingBalance: Number(v.openingBalance) || 0, openingDate: v.openingDate, entityId: v.entityId || undefined });
       after?.(id);
     }, 'Bank account added'),
   });
@@ -53,7 +55,7 @@ function editBankModal(b) {
     },
     onSubmit: v => commit(d => {
       const x = L.byId(d.bankAccounts, b.id);
-      Object.assign(x, { name: v.name, institution: v.institution, number: v.number, currency: v.currency, kind: v.kind, openingBalance: Number(v.openingBalance) || 0, openingDate: v.openingDate });
+      Object.assign(x, { name: v.name, institution: v.institution, number: v.number, currency: v.currency, kind: v.kind, openingBalance: Number(v.openingBalance) || 0, openingDate: v.openingDate, entityId: v.entityId || undefined });
       const a = L.byId(d.accounts, x.ledgerAccountId); if (a) a.name = v.name;
     }, 'Saved'),
   });
@@ -92,7 +94,7 @@ export function moneyModal(kind, bankAccountId) {
           dd.bankTx.push({ id: L.uid(), bankAccountId: v.toId, date: v.date, description: `Transfer from ${L.byId(dd.bankAccounts, v.bankAccountId)?.name}`, reference: v.reference, amount: Number(v.amount2) || amt, status: 'reconciled', source: 'manual', recon: { kind: 'transfer' } });
         } else {
           dd.bankTx.push({ id: L.uid(), bankAccountId: v.bankAccountId, date: v.date, description: v.description, reference: v.reference, amount: kind === 'spend' ? -amt : amt,
-            status: 'reconciled', source: 'manual', recon: { kind: 'categorise', accountId: v.accountId, taxRateId: v.taxRateId, contactId: v.contactId || null, projectId: v.projectId || null, bookingId: v.bookingId || null } });
+            status: 'reconciled', source: 'manual', recon: { kind: 'categorise', accountId: v.accountId, taxRateId: v.taxRateId, contactId: v.contactId || null, projectId: v.projectId || null, bookingId: v.bookingId || null, entityId: v.entityId || null } });
         }
       }, 'Recorded');
     },
@@ -100,6 +102,7 @@ export function moneyModal(kind, bankAccountId) {
 }
 
 function extraTagFields(d, recon = {}) {
+  if (hasEntities(d)) return `<label>For<select name="entityId">${entityOptions(d, recon.entityId, { blank: 'Account owner' })}</select></label>`;
   if (app.dash === 'dsl' && d.projects.length) return `<label>Project<select name="projectId">${options(d.projects.filter(p => p.status !== 'cancelled'), recon.projectId, { blank: '— no project —' })}</select></label>`;
   if (app.dash === 'villa' && d.bookings.length) return `<label>Booking<select name="bookingId">${options([...d.bookings].sort((a, b) => b.checkIn.localeCompare(a.checkIn)).slice(0, 80), recon.bookingId, { blank: '— no booking —', label: b => `${fdate(b.checkIn)} · ${b.guest || 'Guest'}` })}</select></label>`;
   return '';
@@ -232,7 +235,7 @@ function lineModal(t) {
     onSubmit: v => commit(dd => {
       const x = L.byId(dd.bankTx, t.id);
       if (x.source === 'manual') { x.date = v.date || x.date; x.amount = Number(v.amount) || x.amount; x.description = v.description || x.description; }
-      x.recon = { kind: 'categorise', accountId: v.accountId, taxRateId: v.taxRateId, contactId: v.contactId || null, projectId: v.projectId || null, bookingId: v.bookingId || null };
+      x.recon = { kind: 'categorise', accountId: v.accountId, taxRateId: v.taxRateId, contactId: v.contactId || null, projectId: v.projectId || null, bookingId: v.bookingId || null, entityId: v.entityId || null };
     }, 'Saved'),
   });
 }
@@ -312,7 +315,7 @@ export const reconcile = {
         const t = L.byId(d.bankTx, id);
         t.status = 'reconciled';
         if (v.description && v.description !== t.description) t.memo = v.description;
-        t.recon = { kind: 'categorise', accountId: v.accountId, taxRateId: v.taxRateId || 'none', contactId: v.contactId || null, projectId: v.projectId || null, bookingId: v.bookingId || null };
+        t.recon = { kind: 'categorise', accountId: v.accountId, taxRateId: v.taxRateId || 'none', contactId: v.contactId || null, projectId: v.projectId || null, bookingId: v.bookingId || null, entityId: v.entityId || null };
         if (v.makeRule && v.ruleText) d.rules.push({ id: L.uid(), match: v.ruleText, direction: t.amount < 0 ? 'out' : 'in', accountId: v.accountId, taxRateId: v.taxRateId || 'none', contactId: v.contactId || null });
       }, 'Reconciled');
     },

@@ -4,6 +4,7 @@ import * as L from '../ledger.js';
 import { CURRENCIES } from '../presets.js';
 import { esc, money, fdate, modal, confirmBox, toast, options, accountOptions, taxOptions, contactOptions, statusPill, empty, download, csv } from '../ui.js';
 import { contactModal } from './contacts.js';
+import { entityOptions, hasEntities } from './yearend.js';
 
 const D = () => app.data;
 const word = (type, plural) => {
@@ -169,6 +170,7 @@ function editView(d, doc) {
         <label>Currency<select name="currency">${options(CURRENCIES.map(x => ({ id: x, name: x })), doc.currency)}</select></label>
         ${doc.currency !== d.settings.baseCurrency ? `<label>Rate (1 ${esc(doc.currency)} = ? ${esc(d.settings.baseCurrency)})<input type="number" step="any" name="fxRate" value="${esc(doc.fxRate || d.settings.fxRates[doc.currency] || '')}"></label>` : `<label>Amounts are<select name="taxMode">${options([{ id: 'exclusive', name: 'Tax exclusive' }, { id: 'inclusive', name: 'Tax inclusive' }, { id: 'none', name: 'No tax' }], doc.taxMode)}</select></label>`}
         ${app.dash === 'dsl' ? `<label>Project<select name="projectId">${options(d.projects, doc.projectId, { blank: '— none —' })}</select></label>` : ''}
+        ${hasEntities(d) ? `<label>For<select name="entityId">${entityOptions(d, doc.entityId)}</select></label>` : ''}
         ${app.dash === 'villa' ? `<label>Booking<select name="bookingId">${options([...d.bookings].sort((a, b) => b.checkIn.localeCompare(a.checkIn)), doc.bookingId, { blank: '— none —', label: b => `${fdate(b.checkIn)} · ${b.guest || 'Guest'}` })}</select></label>` : ''}
       </div>
       ${doc.currency !== d.settings.baseCurrency ? `<label class="inline">Amounts are <select name="taxMode">${options([{ id: 'exclusive', name: 'Tax exclusive' }, { id: 'inclusive', name: 'Tax inclusive' }, { id: 'none', name: 'No tax' }], doc.taxMode)}</select></label>` : ''}

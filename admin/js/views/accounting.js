@@ -2,6 +2,8 @@
 import { app, P, cur, commit, rerender } from '../state.js';
 import * as L from '../ledger.js';
 import { esc, money, fdate, modal, confirmBox, toast, options, accountOptions, taxOptions, contactOptions, empty } from '../ui.js';
+import { entityOptions, hasEntities } from './yearend.js';
+import { IRD_CATEGORIES } from '../nztax.js';
 
 const D = () => app.data;
 
@@ -14,7 +16,7 @@ export const chart = {
     return `
       <div class="page-head"><div><h1>Chart of accounts</h1><p class="muted">The categories every transaction is coded to. Click an account to edit it.</p></div>
         <div class="actions"><label class="check"><input type="checkbox" id="coa-arch" ${ui.show === 'all' ? 'checked' : ''}> Show archived</label><button class="btn primary" data-act="add">Add account</button></div></div>
-      <div class="card flush"><table class="t"><thead><tr><th style="width:80px">Code</th><th>Name</th><th>Type</th><th>Default tax</th><th class="num">Balance (YTD for P&L)</th></tr></thead><tbody>
+      <div class="card flush"><table class="t"><thead><tr><th style="width:80px">Code</th><th>Name</th><th>Type</th><th>${hasEntities(d) ? 'NZ tax return' : 'Default tax'}</th><th class="num">Balance (YTD for P&L)</th></tr></thead><tbody>
       ${groups.map(([type, meta]) => {
         const list = d.accounts.filter(a => a.type === type && (ui.show === 'all' || !a.archived)).sort((a, b) => a.code.localeCompare(b.code));
         if (!list.length) return '';
@@ -22,7 +24,7 @@ export const chart = {
           let v = bal[a.id] || 0;
           if (meta.pl) v = L.balances(P(), { from: L.fyStart(L.todayISO(), d.settings.fyStartMonth), filter: p => p.accountId === a.id })[a.id] || 0;
           if (meta.group !== 'asset' && meta.group !== 'expense') v = -v;
-          return `<tr class="click ${a.archived ? 'dim' : ''}" data-act="edit" data-id="${a.id}"><td>${esc(a.code)}</td><td>${esc(a.name)}${a.system ? ' <small class="tag">system</small>' : ''}${a.archived ? ' <small class="tag">archived</small>' : ''}</td><td class="muted">${esc(meta.label)}</td><td class="muted">${esc(L.byId(d.taxRates, a.taxRateId)?.name || '')}</td><td class="num">${v ? money(v, c) : ''}</td></tr>`;
+          return `<tr class="click ${a.archived ? 'dim' : ''}" data-act="edit" data-id="${a.id}"><td>${esc(a.code)}</td><td>${esc(a.name)}${a.system ? ' <small class="tag">system</small>' : ''}${a.archived ? ' <small class="tag">archived</small>' : ''}</td><td class="muted">${esc(meta.label)}</td><td class="muted">${esc(hasEntities(d) ? (IRD_CATEGORIES.find(x => x.id === a.ird)?.name || (meta.pl && meta.group === 'income' ? '⚠ not set' : '')) : (L.byId(d.taxRates, a.taxRateId)?.name || ''))}</td><td class="num">${v ? money(v, c) : ''}</td></tr>`;
         }).join('');
       }).join('')}</tbody></table></div>`;
   },
@@ -46,6 +48,7 @@ function accountModal(a) {
       <label class="span2">Name<input name="name" required value="${esc(a?.name || '')}"></label>
       <label>Default tax<select name="taxRateId">${taxOptions(d, a?.taxRateId)}</select></label>
       <label>Description<input name="description" value="${esc(a?.description || '')}"></label>
+      ${hasEntities(d) ? `<label class="span2">NZ tax return (IR3 / IR6) category<select name="ird">${options(IRD_CATEGORIES, a?.ird, { blank: '— not on the tax return / balance sheet —' })}</select></label>` : ''}
     </div>${used ? '<p class="muted small">This account has transactions, so its type can\'t change. You can archive it to hide it from lists.</p>' : ''}`,
     danger: a && !a.system ? (used ? (a.archived ? 'Restore' : 'Archive') : 'Delete') : null,
     onDanger: async () => {
@@ -56,8 +59,8 @@ function accountModal(a) {
     onSubmit: v => {
       if (d.accounts.some(x => x.code === v.code && x.id !== a?.id)) { toast('That code is already used', 'warn'); return false; }
       commit(dd => {
-        if (a) Object.assign(L.byId(dd.accounts, a.id), { code: v.code, name: v.name, taxRateId: v.taxRateId, description: v.description, ...(v.type && !used ? { type: v.type } : {}) });
-        else dd.accounts.push({ id: 'a' + L.uid(), code: v.code, name: v.name, type: v.type, taxRateId: v.taxRateId, description: v.description });
+        if (a) Object.assign(L.byId(dd.accounts, a.id), { code: v.code, name: v.name, taxRateId: v.taxRateId, description: v.description, ...(hasEntities(d) ? { ird: v.ird || undefined } : {}), ...(v.type && !used ? { type: v.type } : {}) });
+        else dd.accounts.push({ id: 'a' + L.uid(), code: v.code, name: v.name, type: v.type, taxRateId: v.taxRateId, description: v.description, ...(v.ird ? { ird: v.ird } : {}) });
         dd.accounts.sort((x, y) => x.code.localeCompare(y.code));
       }, 'Saved');
     },
@@ -90,7 +93,7 @@ function journalModal(j) {
   while (lines.length < n) lines.push({ accountId: '', description: '', debit: '', credit: '' });
   modal({
     title: j ? 'Edit journal' : 'New manual journal', wide: true,
-    body: `<div class="form-grid"><label>Date<input type="date" name="date" value="${esc(j?.date || L.todayISO())}" required></label><label>Narration<input name="narration" required value="${esc(j?.narration || '')}"></label></div>
+    body: `<div class="form-grid"><label>Date<input type="date" name="date" value="${esc(j?.date || L.todayISO())}" required></label><label>Narration<input name="narration" required value="${esc(j?.narration || '')}"></label>${hasEntities(d) ? `<label>For<select name="entityId">${entityOptions(d, j?.entityId)}</select></label>` : ''}</div>
       <table class="t lines"><thead><tr><th>Account</th><th>Description</th><th>Debit</th><th>Credit</th>${app.dash === 'dsl' ? '<th>Project</th>' : ''}</tr></thead><tbody>${lines.map(row).join('')}</tbody></table>
       <p class="muted small" id="jbal">Debits must equal credits. Leave unused rows blank.</p>`,
     danger: j ? (j.status === 'void' ? 'Delete' : 'Void') : null,
@@ -106,7 +109,7 @@ function journalModal(j) {
         if (!v[`acc${i}`]) { toast(`Choose an account on row ${i + 1}`, 'warn'); return false; }
         out.push({ accountId: v[`acc${i}`], description: v[`desc${i}`], debit: dr, credit: cr, projectId: v[`proj${i}`] || null });
       }
-      const jj = { date: v.date, narration: v.narration, lines: out };
+      const jj = { date: v.date, narration: v.narration, lines: out, ...(hasEntities(d) ? { entityId: v.entityId || null } : {}) };
       const b = L.journalBalanced(jj);
       if (!b.balanced) { toast(`Debits (${money(b.debit, cur())}) and credits (${money(b.credit, cur())}) must be equal`, 'warn'); return false; }
       commit(dd => { if (j) Object.assign(L.byId(dd.journals, j.id), jj); else dd.journals.push({ id: L.uid(), ...jj }); }, 'Journal posted');

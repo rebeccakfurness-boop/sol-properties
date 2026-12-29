@@ -9,6 +9,7 @@ delete process.env.ADMIN_PASSWORD_FAMILY;
 const admin = await import('../api/_lib/admin.js');
 const { default: auth } = await import('../api/admin/auth.js');
 const { default: data } = await import('../api/admin/data.js');
+const { default: filesApi } = await import('../api/admin/files.js');
 
 // In-memory stand-in for the private Blob store
 const files = new Map(); let n = 0;
@@ -21,10 +22,12 @@ admin.setStore({
   },
   async list(prefix) { return [...files].filter(([k]) => k.startsWith(prefix)).map(([pathname, v]) => ({ pathname, size: v.text.length, uploadedAt: v.uploadedAt })); },
   async del(paths) { paths.forEach(p => files.delete(p)); },
+  async putFile(p, buffer, contentType) { files.set(p, { buffer, contentType }); },
+  async getFile(p) { return files.get(p) || null; },
 });
 
 function res() {
-  return { statusCode: 0, body: null, headers: {}, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; }, setHeader(k, v) { this.headers[k.toLowerCase()] = v; } };
+  return { statusCode: 0, body: null, headers: {}, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; }, send(b) { this.body = b; return this; }, setHeader(k, v) { this.headers[k.toLowerCase()] = v; } };
 }
 const req = (method, { body, cookie, query, csrf = true } = {}) => ({ method, body, query: query || {}, headers: { ...(cookie ? { cookie } : {}), ...(csrf ? { 'x-sol-admin': '1' } : {}) } });
 
@@ -132,4 +135,29 @@ test('data is protected and saved with conflict detection', async () => {
   const evil = res();
   await data(req('POST', { cookie, query: { d: 'dsl' }, body: { restore: 'accounts/villa/current.json' } }), evil);
   assert.equal(evil.statusCode, 400);
+});
+
+test('documents upload and download only for the logged-in dashboard', async () => {
+  const cookie = cookieFrom(await login('dsl', 'pw-dsl'));
+  const up = res();
+  await filesApi(req('POST', { cookie, query: { d: 'dsl' }, body: { name: 'Prior year accounts 2025.pdf', data: Buffer.from('%PDF-1.4 test').toString('base64') } }), up);
+  assert.equal(up.statusCode, 200);
+  assert.match(up.body.path, /^accounts\/dsl\/files\/[a-f0-9]{12}-Prior-year-accounts-2025\.pdf$/);
+  const bad = res();
+  await filesApi(req('POST', { cookie, query: { d: 'dsl' }, body: { name: 'x.exe', data: 'AAAA' } }), bad);
+  assert.equal(bad.statusCode, 400);
+  const get = res();
+  await filesApi(req('GET', { cookie, query: { d: 'dsl', path: up.body.path }, csrf: false }), get);
+  assert.equal(get.statusCode, 200);
+  assert.equal(get.body.toString(), '%PDF-1.4 test');
+  assert.equal(get.headers['content-type'], 'application/pdf');
+  const other = res();
+  await filesApi(req('GET', { cookie, query: { d: 'villa', path: up.body.path }, csrf: false }), other);
+  assert.equal(other.statusCode, 401);
+  const traverse = res();
+  await filesApi(req('GET', { cookie, query: { d: 'dsl', path: 'accounts/villa/current.json' }, csrf: false }), traverse);
+  assert.equal(traverse.statusCode, 400);
+  const del = res();
+  await filesApi(req('DELETE', { cookie, query: { d: 'dsl' }, body: { path: up.body.path } }), del);
+  assert.equal(del.statusCode, 200);
 });
