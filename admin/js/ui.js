@@ -228,3 +228,27 @@ export function periodPicker(state, fyStartMonth) {
     <input type="date" data-from value="${esc(state.from)}"> <span class="muted">to</span> <input type="date" data-to value="${esc(state.to)}">
   </div>`;
 }
+
+// Several series on one chart: series = [{ name, color, dashed, values: [n|null] }], labels = [..]
+export function multiLineChart(labels, series, { cur, height = 220 } = {}) {
+  if (!labels.length) return '';
+  const W = 560, H = height, padL = 58, padB = 26, padT = 12;
+  const all = series.flatMap(s => s.values.filter(v => v != null));
+  let min = Math.min(0, ...all), max = Math.max(0, ...all);
+  if (max === min) { max += 1; min -= 1; }
+  const x = i => padL + (W - padL - 10) * (labels.length === 1 ? 0.5 : i / (labels.length - 1));
+  const y = v => padT + (H - padT - padB) * (1 - (v - min) / (max - min));
+  let s = `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="${esc(series.map(x => x.name).join(' vs '))}">`;
+  for (let i = 0; i <= 3; i++) { const v = max - (max - min) * i / 3, yy = y(v); s += `<line x1="${padL}" x2="${W}" y1="${yy}" y2="${yy}" class="grid"/><text x="${padL - 8}" y="${yy + 4}" text-anchor="end" class="axis">${esc(short(v, cur))}</text>`; }
+  if (min < 0) s += `<line x1="${padL}" x2="${W}" y1="${y(0)}" y2="${y(0)}" class="zero"/>`;
+  for (const se of series) {
+    let d = '', pen = false;
+    se.values.forEach((v, i) => { if (v == null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`; pen = true; });
+    s += `<path d="${d}" fill="none" stroke="${se.color}" stroke-width="2.2" ${se.dashed ? 'stroke-dasharray="5 4"' : ''}/>`;
+    se.values.forEach((v, i) => { if (v != null) s += `<circle cx="${x(i)}" cy="${y(v)}" r="2.6" fill="${se.color}"><title>${esc(se.name)} · ${esc(labels[i])}: ${esc(money(v, cur))}</title></circle>`; });
+  }
+  const every = Math.ceil(labels.length / 9);
+  labels.forEach((l, i) => { if (i % every === 0 || i === labels.length - 1) s += `<text x="${x(i)}" y="${H - 8}" text-anchor="${i === labels.length - 1 ? 'end' : 'middle'}" class="axis">${esc(l)}</text>`; });
+  s += '</svg>';
+  return s + `<div class="legend">${series.map(se => `<span><i style="background:${se.color}"></i>${esc(se.name)}</span>`).join('')}</div>`;
+}

@@ -325,3 +325,18 @@ form.qa .q b { font-weight: 500; }
 .kpi.accent small, .kpi.accent span { color: rgba(244,239,231,.75); }
 @media (max-width: 1100px) { .grid3 { grid-template-columns: minmax(0, 1fr); } }
 .kpi.accent b { color: var(--sand); }
+
+/* ---------- Cashflow plan (family) ---------- */
+.seg { display: inline-flex; background: var(--linen); border-radius: 999px; padding: 3px; gap: 2px; }
+.seg button { border: 0; background: transparent; padding: 7px 14px; border-radius: 999px; font: inherit; font-size: 13.5px; color: var(--ink); cursor: pointer; }
+.seg button.on { background: var(--white, #fffdf9); box-shadow: 0 1px 3px rgba(0,0,0,.08); font-weight: 500; }
+.kpis.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.card-head.pad { padding: 18px 22px 6px; }
+table.monthly td, table.monthly th { white-space: nowrap; font-size: 13px; padding-left: 8px; padding-right: 8px; }
+table.monthly td:first-child { position: sticky; left: 0; background: var(--white, #fffdf9); min-width: 210px; white-space: normal; }
+table.monthly tr.actual td { color: #8a3b2e; font-weight: 500; border-top: 1px dashed var(--stone); }
+@media (max-width: 820px) { .kpis.three { grid-template-columns: minmax(0, 1fr); } .seg button { padding: 6px 10px; } }
+table.summary td:first-child { min-width: 170px; }
+table.summary td, table.summary th { white-space: nowrap; }
+.scroll { max-width: 100%; }
+main .card { overflow-wrap: anywhere; }
