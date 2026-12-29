@@ -70,6 +70,28 @@ Then go to **Deployments**, open the latest one, click **⋯ → Redeploy**. Var
 
 If anything fails, open the deployment in Vercel → **Logs**. Errors from Google appear there.
 
+## Admin accounts area (`/admin`)
+
+A private, password-protected accounting area with three separate dashboards:
+
+| Dashboard | Business | Password env var |
+|---|---|---|
+| Destination South Lombok | Construction projects (job costing, progress claims, retentions) | `ADMIN_PASSWORD_DSL` |
+| Serangan Sands Villa | Villa accommodation (bookings, occupancy, ADR/RevPAR, payouts) | `ADMIN_PASSWORD_VILLA` |
+| Berryman Family | Personal (budgets, savings goals, net worth) | `ADMIN_PASSWORD_FAMILY` |
+
+Shared across all three: cash on hand, bank accounts, statement upload (CSV / OFX / QIF) and reconciliation with bank rules, invoices and bills with payments, contacts, cash flow forecast, profit & loss, balance sheet, trial balance, aged receivables/payables, cash summary, account transactions, tax centre (sales tax summary, turnover-tax estimates, filing calendar), chart of accounts, manual journals, CSV exports and backups.
+
+**Server set-up (Vercel → Settings → Environment Variables, Production):**
+
+- `ADMIN_PASSWORD_DSL`, `ADMIN_PASSWORD_VILLA`, `ADMIN_PASSWORD_FAMILY` — one password per dashboard. Passwords are never stored in this repository.
+- `ADMIN_SESSION_SECRET` — a long random string used to sign login cookies (e.g. `openssl rand -hex 32`).
+- A **private** Vercel Blob store connected to the project (Storage → Create → Blob → Private). Connecting it adds `BLOB_READ_WRITE_TOKEN` automatically. Without it the dashboards still work but save only in the browser you are using.
+
+Redeploy after changing any of these. Changing a password signs everyone out of that dashboard.
+
+Data is saved as one JSON file per dashboard (`accounts/<dashboard>/current.json`) with a restore point every 6 hours (60 kept), restorable from Settings & backups. Code: `admin/` (browser app, no build step), `api/admin/` (login + storage), `api/_lib/admin.js`. Accounting logic lives in `admin/js/ledger.js` and is covered by `tests/ledger.test.js`.
+
 ## Brochure
 `assets/serangan-sands-brochure.pdf` is generated from `brochure/brochure.html` (A4, 6 pages). Edit the HTML, then run `npm run brochure` (needs Playwright + Chromium) to rebuild the PDF.
 
